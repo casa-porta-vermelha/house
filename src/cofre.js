@@ -1,6 +1,6 @@
 "use strict";
 {
-const { rede: R, K, zipSync, unzipSync, strToU8, palavras } = CofreLib;
+const { rede: R, frase: F, digital: D, K, zipSync, unzipSync, strToU8, palavras } = CofreLib;
 let casa = null; // o endereço próprio (casa.js). No claude.ai e na versão de arquivo, fica vazio.
 const MB = 1024 * 1024;
 const MAX_ARQUIVO = 10 * MB, MAX_COFRE = 14 * MB, PARTE = 180000, GUARDAR = 3;
@@ -90,7 +90,7 @@ function tirarDoZip(u) {
 }
 function erro(e) {
   const c = e?.code, E = K.Consts.ErrorCodes;
-  if (c === E.InvalidKey) return "A senha não abriu. Confira maiúsculas, espaços e acentos.";
+  if (c === E.InvalidKey) return casa ? "Não abriu. Confira o que você digitou." : "A senha não abriu. Confira maiúsculas, espaços e acentos.";
   if (c === E.BadSignature || c === E.InvalidVersion || c === "sem-kdbx") return "Esse arquivo não é um cofre KeePass.";
   if (c === E.FileCorrupt || c === "estragado" || c === "falta-parte") return "O arquivo do cofre está incompleto ou foi alterado, então não abri.";
   if (c === E.Unsupported) return "Esse cofre usa uma configuração que esta versão ainda não abre.";
@@ -99,13 +99,14 @@ function erro(e) {
   if (c === "grande") return "O cofre passou de " + tam(MAX_COFRE) + ". Tire algum arquivo grande.";
   if (c === "sem-espaco") return "Este navegador não deixou guardar o cofre. Saia da janela anônima e confira o espaço livre.";
   if (c === "sem-servidor") return "Não consegui falar com a rede. Confira a internet e tente de novo.";
-  if (c === "nada") return "Não achei nenhum cofre com esse código. Confira se o outro aparelho mostra que salvou na rede.";
+  if (c === "nada") return "Não achei nenhum cofre com essas palavras. Confira se o outro aparelho mostra que salvou na rede.";
   if (casa) return "Algo falhou neste aparelho. Tente de novo.";
   return "Não consegui falar com o lugar onde o cofre fica. Confira a internet e tente de novo.";
 }
 
 // ---- Entrada ----
-const passo = (...n) => { const p = $("passo"); p.replaceChildren(...n.flat().filter(Boolean)); p.querySelector("input,button")?.focus({ preventScroll: true }); };
+const campoChave = () => casa ? casa.campo() : [...campoSenha("senha", "Senha do cofre"), verSenha("senha")];
+const passo = (...n) => { const p = $("passo"); p.replaceChildren(...n.flat().filter(Boolean)); p.querySelector("input,textarea,button")?.focus({ preventScroll: true }); };
 const campoSenha = (id, rot, nova) => [h("label", { htmlFor: id }, rot), h("input", { id, type: "password", autocomplete: nova ? "new-password" : "current-password", autocapitalize: "none", spellcheck: false })];
 const verSenha = (...ids) => h("button", { type: "button", className: "mini", style: "margin-top:12px", onclick: e => { const v = $(ids[0]).type === "password"; ids.forEach(i => $(i).type = v ? "text" : "password"); e.target.textContent = v ? "Esconder" : "Mostrar o que digitei"; } }, "Mostrar o que digitei");
 
@@ -114,34 +115,39 @@ async function telaInicial() {
   if (guarda) try { atual = await guarda.indice(); } catch (e) { return passo(h("h1", null, "Seu cofre"), h("p", null, erro(e)), h("div", { className: "btns" }, h("button", { className: "b sun", onclick: telaInicial }, "Tentar de novo"))); }
   if (atual) return telaAbrir(atual);
   passo(h("h1", null, "Seu cofre"), h("p", null, "Senhas, chaves e arquivos num lugar só. Tudo é trancado aqui no seu aparelho, antes de sair dele."),
-    h("div", { className: "btns" }, h("button", { className: "b sun", onclick: telaCriar }, "Criar cofre"), casa && h("button", { className: "b lt", onclick: casa.telaLigar }, "Ligar este aparelho"), h("button", { className: "b lt", onclick: telaArquivo }, "Já tenho um arquivo")),
+    h("div", { className: "btns" }, h("button", { className: "b sun", onclick: casa ? casa.telaCriar : telaCriar }, "Criar cofre"), casa && h("button", { className: "b lt", onclick: casa.telaLigar }, "Ligar este aparelho"), h("button", { className: "b lt", onclick: telaArquivo }, "Já tenho um arquivo")),
     !guarda && h("p", { className: "soft sm", style: "margin-top:20px" }, "Este é o cofre de um arquivo só. Ele funciona sem internet, e você guarda o arquivo onde quiser."));
 }
-function formulario(titulo, corpo, botao, fazer, voltar) {
+function formulario(titulo, corpo, botao, fazer, voltar, rotulo = "Voltar") {
   const er = h("p", { className: "erro", role: "alert" }), b = h("button", { className: "b sun" }, botao);
   passo(h("h1", null, titulo), h("form", { onsubmit: async e => {
     e.preventDefault(); er.textContent = ""; b.disabled = true; const t = b.textContent; b.textContent = "Conferindo…"; await tela();
     try { const r = await fazer(); if (typeof r === "string") er.textContent = r; } catch (x) { er.textContent = erro(x); } b.disabled = false; b.textContent = t;
-  } }, corpo, er, h("div", { className: "btns" }, b, voltar && h("button", { type: "button", className: "b lt", onclick: voltar }, "Voltar"))));
+  } }, corpo, er, h("div", { className: "btns" }, b, voltar && h("button", { type: "button", className: "b lt", onclick: voltar }, rotulo))));
 }
-function telaAbrir(atual) {
-  formulario("Seu cofre", [h("p", { className: "soft" }, casa ? "Guardado neste aparelho em " : "Salvo em " + quando(atual.em)), ...campoSenha("senha", "Senha do cofre"), verSenha("senha")], "Abrir", async () => {
-    const s = $("senha").value; if (!s) return "Digite a senha do cofre.";
+function telaAbrir(atual, digitar) {
+  const abrirCom = async s => {
     const v = await guarda.indice(), u = await guarda.baixar(v);
     try { cofre = await abrirBytes(u, s); versao = v.id; }
     catch (e) { if (e?.code !== K.Consts.ErrorCodes.InvalidKey || !casa || !await casa.tentarSenhaNova(v, s).catch(() => false)) throw e; }
-    entrar();
+    await casa?.alinhar(s); entrar();
+  };
+  if (casa?.temDigital() && !digitar) casa.telaDigital(abrirCom, () => telaAbrir(atual, true));
+  else formulario("Seu cofre", [h("p", { className: "soft" }, (casa ? "Guardado neste aparelho em " : "Salvo em ") + quando(atual.em)), ...campoChave()], "Abrir", async () => {
+    if (!$("senha").value) return casa ? "Digite as palavras do cofre." : "Digite a senha do cofre.";
+    const { frase, m } = casa ? casa.ler($("senha").value) : { frase: $("senha").value }; if (m) return m;
+    await abrirCom(frase); casa?.oferecerDigital(frase);
   });
   if (atual.antigas?.length) $("passo").append(h("details", { style: "margin-top:22px" }, h("summary", null, "Abrir uma versão anterior"), h("p", { className: "soft sm" }, "Use se algo sumiu por engano. Ela só substitui a atual quando você salvar alguma coisa."),
     h("div", { className: "btns", style: "margin-top:12px" }, atual.antigas.map(v => h("button", { className: "b lt", onclick: () => telaAntiga(v, atual) }, quando(v.em))))));
 }
 function telaAntiga(v, atual) {
-  formulario("Versão de " + quando(v.em), [...campoSenha("senha", "Senha do cofre"), verSenha("senha")], "Abrir esta versão", async () => { cofre = await abrirBytes(await guarda.baixar(v), $("senha").value); versao = atual.id; entrar(); }, telaInicial);
+  formulario("Versão de " + quando(v.em), campoChave(), "Abrir esta versão", async () => { const { frase, m } = casa ? casa.ler($("senha").value) : { frase: $("senha").value }; if (m) return m; cofre = await abrirBytes(await guarda.baixar(v), frase); versao = atual.id; entrar(); }, telaInicial);
 }
 function telaArquivo() {
-  formulario("Abrir um arquivo", [h("p", null, "Escolha um cofre KeePass (.kdbx) ou uma cópia baixada daqui."), h("label", { htmlFor: "arq" }, "Arquivo"), h("input", { id: "arq", type: "file" }), ...campoSenha("senha", "Senha desse cofre"), verSenha("senha")], "Abrir", async () => {
+  formulario("Abrir um arquivo", [h("p", null, "Escolha um cofre KeePass (.kdbx) ou uma cópia baixada daqui."), h("label", { htmlFor: "arq" }, "Arquivo"), h("input", { id: "arq", type: "file" }), ...campoSenha("senha", casa ? "Senha ou palavras desse arquivo" : "Senha desse cofre"), verSenha("senha")], "Abrir", async () => {
     const f = $("arq").files[0]; if (!f) return "Escolha o arquivo."; if (f.size > MAX_COFRE + MB) throw { code: "grande" };
-    const k = await abrirBytes(tirarDoZip(new Uint8Array(await f.arrayBuffer())), $("senha").value); reforcar(k); cofre = k; versao = null; await casa?.novo(); entrar(); if (guarda) salvar(); casa?.mostrarCodigo(true);
+    const s = $("senha").value, frase = casa && F.ler(s).frase, k = await abrirBytes(tirarDoZip(new Uint8Array(await f.arrayBuffer())), frase || s); reforcar(k); if (casa) return casa.trouxe(k, frase); cofre = k; versao = null; entrar(); if (guarda) salvar();
   }, telaInicial);
 }
 function forca(s) {
@@ -155,17 +161,17 @@ function blocoSugestao() {
   return h("div", { id: "sugerida" }, h("span", { className: "sm" }, "Sugestão sorteada agora:"), b, h("button", { type: "button", className: "mini", style: "margin-top:10px", onclick: () => b.textContent = sortearFrase() }, "Sortear outra"));
 }
 const conferirNova = () => { const a = $("s1").value; return forca(a) || (a !== $("s2").value ? "As duas senhas estão diferentes." : contemFrase(a) ? AVISO_FRASE : null); };
+function criar(s) { const k = K.Kdbx.create(cred(s), "Cofre"); reforcar(k); k.createRecycleBin(); k.getGroup(k.meta.recycleBinUuid).name = "Lixeira"; return k; }
 function telaCriar() {
   formulario("Crie a senha do cofre", [h("p", null, "Copie num papel antes de continuar. Se perder essa senha, ninguém consegue abrir o cofre."), blocoSugestao(), ...campoSenha("s1", "Senha do cofre", true), ...campoSenha("s2", "Digite de novo, lendo do papel", true), verSenha("s1", "s2")], "Criar cofre", async () => {
     const m = conferirNova(); if (m) return m;
-    const k = K.Kdbx.create(cred($("s1").value), "Cofre"); reforcar(k); k.createRecycleBin(); k.getGroup(k.meta.recycleBinUuid).name = "Lixeira";
-    cofre = k; versao = null; await casa?.novo(); entrar(); salvar(); casa?.mostrarCodigo(true);
+    cofre = criar($("s1").value); versao = null; entrar(); salvar();
   }, telaInicial);
 }
 function entrar() {
   $("porta").classList.add("abrindo"); pendente = false; $("aviso").hidden = true; $("busca").value = ""; estado(guarda ? "" : "Aberto. Baixe uma cópia depois de mudar algo.");
   casa?.entrou();
-  $("nota").textContent = casa ? "O cofre mora neste aparelho. Uma cópia trancada, de até 300 KB, vai para servidores públicos, para seus outros aparelhos. Baixe também uma cópia: ela abre no KeePassDX e no KeePassXC." : guarda ? "A cópia sai trancada pela senha do cofre, num .zip com o arquivo .kdbx dentro. Esse arquivo abre também no KeePassDX e no KeePassXC, sem precisar deste site." : "O arquivo .kdbx abre também no KeePassDX e no KeePassXC.";
+  $("nota").textContent = casa ? "O cofre mora neste aparelho. Uma cópia trancada, de até 300 KB, vai para servidores públicos, para seus outros aparelhos. Baixe também uma cópia: ela abre no KeePassDX e no KeePassXC. Lá, a senha são as 12 palavras inteiras, em minúsculas, com um espaço entre elas." : guarda ? "A cópia sai trancada pela senha do cofre, num .zip com o arquivo .kdbx dentro. Esse arquivo abre também no KeePassDX e no KeePassXC, sem precisar deste site." : "O arquivo .kdbx abre também no KeePassDX e no KeePassXC.";
   setTimeout(() => { $("passo").replaceChildren(); $("porta").hidden = true; $("dentro").hidden = false; scrollTo(0, 0); desenhar(); }, matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 420);
   mexeu();
 }
@@ -329,7 +335,7 @@ function trocarSenha() {
     if (a.passwordHash.toBase64() !== cofre.credentials.passwordHash.toBase64()) return er.textContent = "A senha atual não confere.";
     const m = conferirNova(); if (m) return er.textContent = m;
     b.disabled = true; await fila; await cofre.credentials.setPassword(K.ProtectedValue.fromString($("s1").value.normalize("NFC"))); cofre.meta.keyChanged = new Date(); reforcar(cofre); $("dlg").close();
-    if (await salvar(true)) toast("Senha trocada. As versões anteriores guardadas aqui foram apagadas." + (casa ? " Nos outros aparelhos, digite a nova." : ""));
+    if (await salvar(true)) toast("Senha trocada. As versões anteriores guardadas aqui foram apagadas.");
   } }, campoSenha("s0", "Senha atual"), blocoSugestao(), campoSenha("s1", "Senha nova", true), campoSenha("s2", "Digite de novo, lendo do papel", true), verSenha("s1", "s2"), er, h("div", { className: "btns" }, b, fechar("Cancelar"))));
 }
 
@@ -342,7 +348,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saiu 
 addEventListener("beforeunload", e => { if (cofre && pendente) e.preventDefault(); });
 
 $("trancar").onclick = async () => { $("trancar").disabled = true; await fila; $("trancar").disabled = false; if (pendente && !$("trancar").dataset.ok) { $("trancar").dataset.ok = 1; setTimeout(() => delete $("trancar").dataset.ok, 6000); return toast("Há mudança não salva. Toque de novo para trancar mesmo assim."); } delete $("trancar").dataset.ok; trancar(); };
-$("busca").oninput = desenhar; $("copia").onclick = baixarCopia; $("lixeira").onclick = verLixeira; $("trocar").onclick = trocarSenha; $("denovo").onclick = () => salvar();
+$("busca").oninput = desenhar; $("copia").onclick = baixarCopia; $("lixeira").onclick = verLixeira; $("trocar").onclick = () => casa ? casa.trocar() : trocarSenha(); $("denovo").onclick = () => salvar();
 document.querySelectorAll("[data-novo]").forEach(b => b.onclick = () => editar(null, b.dataset.novo));
 
 (async () => {
@@ -350,7 +356,7 @@ document.querySelectorAll("[data-novo]").forEach(b => b.onclick = () => editar(n
     // O cofre não abre dentro de outra página: ela poderia enganar os toques.
     if (top !== self) return passo(h("h1", null, "Seu cofre"), h("p", null, "Abra o cofre direto pelo endereço dele, não dentro de outra página."));
     const G = { get cofre() { return cofre; }, set cofre(v) { cofre = v; }, set versao(v) { versao = v; }, get fila() { return fila; }, get pendente() { return pendente; } };
-    casa = CofreCasa({ R, K, h, $, eu: eu.slice(1), sha, erro, abrirBytes, estado, toast, desenhar, salvar, formulario, campoSenha, verSenha, janela, fechar, tela, trancar, entrar, telaInicial, G });
+    casa = CofreCasa({ R, F, D, K, h, $, eu: eu.slice(1), sha, erro, abrirBytes, estado, toast, desenhar, salvar, formulario, janela, fechar, tela, trancar, entrar, telaInicial, passo, sorteio, sim, criar, reforcar, G });
     try { guarda = await casa.iniciar(); } catch (e) { return passo(h("h1", null, "Seu cofre"), h("p", null, erro(e))); }
     return telaInicial();
   }

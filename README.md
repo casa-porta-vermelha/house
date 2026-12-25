@@ -13,23 +13,24 @@ Cofre de senhas, chaves, arquivos e anotações que roda no navegador. Usa o for
 | Peça | Onde fica | Quem consegue ler |
 |---|---|---|
 | Página | GitHub Pages | Todo mundo. Não há dado pessoal nela |
-| Cofre | No aparelho, trancado (IndexedDB) | Só quem tem a senha |
-| Cópia para os outros aparelhos | Quatro servidores Nostr, em blocos de até 30 KB | Só quem tem a senha **e** o código do cofre |
-| Senha | Em lugar nenhum. Só no papel | |
-| Código do cofre | No papel e no armazenamento do navegador | Quem usar o aparelho. Sozinho, não abre o cofre |
+| Cofre | No aparelho, trancado (IndexedDB) | Só quem tem as palavras |
+| Cópia para os outros aparelhos | Quatro servidores Nostr, em blocos de até 30 KB | Só quem tem as palavras |
+| As 12 palavras | No papel. Se a digital estiver ligada, também no aparelho, trancadas por ela | Você |
 
-- **Senha:** Argon2id com 64 MB e 4 voltas; conteúdo em AES-256.
-- **Código:** 128 bits sorteados. Dele saem o endereço nos servidores e uma segunda tranca (AES-256-GCM). Quem copiar os blocos públicos não consegue nem testar senhas.
+- **12 palavras:** sorteadas pelo navegador, da lista BIP39 em português (128 bits). São a senha do arquivo `.kdbx`, com Argon2id (64 MB, 4 voltas) e AES-256. Em outro programa, digite as palavras inteiras, em minúsculas, com um espaço entre elas.
+- **Na rede:** das palavras sai, por HKDF, o endereço nos servidores e uma segunda tranca (AES-256-GCM). Desse código não dá para voltar às palavras.
+- **Digital:** uma passkey do aparelho (WebAuthn PRF) tranca as palavras ali. Em outro aparelho, só o papel serve. O gerenciador de senhas do sistema pode copiar a passkey para a conta dele, mas ela não abre nada sem os dados que estão neste aparelho.
+- **Trocar as palavras:** o cofre muda de lugar na rede, e os outros aparelhos pedem as novas. As palavras antigas ainda abrem cópias antigas.
 - **Dois aparelhos:** cada um publica no seu próprio lugar e junta o que o outro publicou. Nenhum apaga o do outro.
 
 ## O que o cofre não resolve
 
-- **Aparelho com vírus:** quem controla o aparelho vê a senha sendo digitada.
-- **Conta do GitHub invadida:** quem puder trocar o código da página pode pegar a senha na próxima vez que ela for digitada. Mantenha a verificação em duas etapas.
-- **O que foi publicado pode ficar guardado para sempre**, mesmo trancado e mesmo depois de trocar a senha.
+- **Aparelho com vírus:** quem controla o aparelho vê as palavras sendo digitadas e o cofre aberto.
+- **Conta do GitHub invadida:** quem puder trocar o código da página pode pegar as palavras na próxima vez que o cofre abrir. Mantenha a verificação em duas etapas.
+- **O que foi publicado pode ficar guardado para sempre**, mesmo trancado e mesmo depois de trocar as palavras.
 - **Servidores gratuitos não prometem guardar.** O aparelho é a cópia principal. Baixe cópias também.
-- **Perder a senha é definitivo.** Não há recuperação.
-- **Frases de recuperação de carteiras ficam fora.** A página recusa 12 ou mais palavras seguidas das listas em português e inglês.
+- **Perder as palavras é definitivo.** Não há recuperação.
+- **Frases de recuperação de carteiras ficam fora.** Nunca use as palavras do cofre em uma carteira, nem o contrário. A página recusa 12 ou mais palavras seguidas das listas em português e inglês.
 - O JavaScript não garante apagar segredos da memória depois de trancar.
 
 Não ponha outra página nesta organização: ela dividiria com o cofre o armazenamento do navegador.
