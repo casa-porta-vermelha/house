@@ -1,6 +1,6 @@
 // Cópia trancada em servidores públicos (Nostr). Eles veem só blocos cifrados e um endereço sorteado.
-// O arquivo do cofre já sai trancado pela senha. Aqui ele ganha uma segunda tranca, feita do código do cofre,
-// que é sorteado (128 bits). Assim, nem uma senha fraca deixa alguém testar senhas na cópia pública.
+// O arquivo do cofre já sai trancado pelas palavras. Aqui ele ganha uma segunda tranca, feita do código do cofre
+// (128 bits), que sai das palavras e não permite voltar a elas.
 import { schnorr } from "@noble/curves/secp256k1.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { hmac } from "@noble/hashes/hmac.js";
@@ -11,16 +11,10 @@ import { RELAYS } from "./config.js";
 export const MAX_REDE = 300 * 1024, PARTE = 30000, KIND = 30078;
 const LETRAS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-// ---- Código do cofre: 26 letras com o segredo e 2 para pegar erro de digitação ----
+// ---- Código do cofre: 26 letras com o segredo e 2 de conferência ----
 function paraTexto(b) { let n = 0, v = 0, s = ""; for (const x of b) { v = (v << 8) | x; n += 8; while (n >= 5) { s += LETRAS[(v >>> (n - 5)) & 31]; n -= 5; } v &= (1 << n) - 1; } if (n) s += LETRAS[(v << (5 - n)) & 31]; return s; }
 const prova = b => { const h = sha256(new Uint8Array([...utf8("cofre-codigo"), ...b])); return LETRAS[h[0] & 31] + LETRAS[h[1] & 31]; };
-export const novoCodigo = () => { const b = crypto.getRandomValues(new Uint8Array(16)); return (paraTexto(b) + prova(b)).match(/.{4}/g).join("-"); };
-export function lerCodigo(t) {
-  const s = t.toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1").replace(/[^0-9A-Z]/g, ""); if (s.length !== 28) return null;
-  const b = new Uint8Array(16); let v = 0, n = 0, i = 0;
-  for (const c of s.slice(0, 26)) { const k = LETRAS.indexOf(c); if (k < 0) return null; v = (v << 5) | k; n += 5; if (n >= 8) { if (i < 16) b[i++] = (v >>> (n - 8)) & 255; n -= 8; } v &= (1 << n) - 1; }
-  return paraTexto(b) + prova(b) === s ? s.match(/.{4}/g).join("-") : null;
-}
+export const codigoDeBytes = b => (paraTexto(b) + prova(b)).match(/.{4}/g).join("-");
 const bytesDoCodigo = c => { const s = c.replace(/-/g, "").slice(0, 26), b = new Uint8Array(16); let v = 0, n = 0, i = 0; for (const x of s) { v = (v << 5) | LETRAS.indexOf(x); n += 5; if (n >= 8) { if (i < 16) b[i++] = (v >>> (n - 8)) & 255; n -= 8; } v &= (1 << n) - 1; } return b; };
 
 // ---- Conversa com um servidor ----
