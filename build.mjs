@@ -12,6 +12,9 @@ const ajustes = {
     // Estes dois módulos só serviriam fora dele, então ficam de fora do pacote.
     b.onResolve({ filter: /^(crypto|@xmldom\/xmldom)$/ }, a => ({ path: a.path, namespace: "vazio" }));
     b.onLoad({ filter: /.*/, namespace: "vazio" }, () => ({ contents: "module.exports = {};", loader: "js" }));
+    // Os sorteios da biblioteca (sementes e travas do arquivo) passam pelas mesmas fontes do resto do cofre.
+    b.onLoad({ filter: /kdbxweb\/lib\/crypto\/crypto-engine\.ts$/ }, a => ({ loader: "ts", contents: 'import { bytes as sorteDoCofre } from "' + process.cwd().replaceAll("\\", "/") + '/src/acaso.js";\n' + trocar(ler(a.path, "utf8"),
+      "    if (global.crypto?.subtle) {\n        return safeRandomWeb(len);\n    } else {\n        return new Uint8Array(nodeCrypto.randomBytes(len));\n    }", "    return sorteDoCofre(len);") }));
     // Correção: a kdbxweb não confere a assinatura do bloco final, então não notaria um arquivo cortado.
     b.onLoad({ filter: /kdbxweb\/lib\/crypto\/hmac-block-transform\.ts$/ }, a => ({
       loader: "ts",
@@ -49,7 +52,7 @@ const r = await build({
   minify: true, legalComments: "none", define: { global: "globalThis" }, plugins: [ajustes], logLevel: "warning",
 });
 const licenca = p => ler(`node_modules/${p}/LICENSE`, "utf8").trim();
-const aviso = "/*\nkdbxweb 2.1.1 (com uma correção, veja build.mjs), hash-wasm 4.13.0, fflate 0.8.2, listas de palavras de @scure/bip39, @noble/curves e @noble/hashes.\nTodas com licença MIT:\n\n" +
+const aviso = "/*\nkdbxweb 2.1.1 (com duas mudanças, veja build.mjs), hash-wasm 4.13.0, fflate 0.8.2, listas de palavras de @scure/bip39, @noble/curves e @noble/hashes.\nTodas com licença MIT:\n\n" +
   ["kdbxweb", "hash-wasm", "fflate", "@scure/bip39", "@noble/curves", "@noble/hashes"].map(p => p + "\n" + licenca(p)).join("\n\n").replaceAll("*/", "* /") + "\n*/\n";
 const lib = aviso + r.outputFiles[0].text;
 

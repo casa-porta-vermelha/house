@@ -2,7 +2,7 @@
 // A casa: guarda o cofre neste aparelho e sincroniza a cópia trancada com os outros. Só entra na versão com endereço próprio.
 // Usa as funções de cofre.js, recebidas em "c", e nunca toca no conteúdo aberto fora delas.
 globalThis.CofreCasa = c => {
-const { R, F, D, K, h, $, eu, sha, erro, abrirBytes, estado, toast, desenhar, salvar, formulario, janela, fechar, tela, trancar, entrar, telaInicial, passo, sorteio, sim, criar, reforcar, G } = c;
+const { R, F, D, K, h, $, eu, sha, erro, abrirBytes, estado, toast, desenhar, salvar, formulario, janela, fechar, tela, trancar, entrar, telaInicial, passo, sorteio, areaDaSorte, sim, criar, reforcar, G } = c;
 const GUARDAR = 3;
 
 // No aparelho: IndexedDB. A troca da versão atual é uma transação só, então duas abas não se atropelam.
@@ -100,10 +100,14 @@ function pedir(titulo, texto, rotulo, fazer, { le = ler, cancelar = "Cancelar", 
 // ---- Sortear, copiar no papel e conferir ----
 function telaPalavras(naPorta, titulo, texto, botao, fim) {
   const por = (t, ...x) => naPorta ? passo(h("h1", null, t), ...x) : janela(h("h2", { id: "dt" }, t), ...x), forte = naPorta ? "b sun" : "b";
-  let frase = F.sortear();
+  let frase = ""; const sortear = () => { frase = F.sortear(); mostrar(); }, voltar = () => naPorta ? h("button", { type: "button", className: "b lt", onclick: telaInicial }, "Voltar") : fechar("Cancelar");
+  const misturar = () => {
+    const er = h("p", { className: "erro", role: "alert" }), b = h("button", { className: forte, disabled: true, onclick: () => { try { s.misturar(); sortear(); } catch (e) { er.textContent = erro(e); } } }, "Sortear as 12 palavras"), s = areaDaSorte(() => b.disabled = false);
+    por("Misture a sorte", h("p", { style: "margin-top:8px" }, "Seus rabiscos entram no sorteio junto com o gerador seguro do aparelho. Assim, as palavras não dependem de uma fonte só."), ...s.no, er, h("div", { className: "btns" }, b, voltar()));
+  };
   const mostrar = () => por(titulo, h("p", { style: "margin-top:8px" }, texto), h("ol", { className: "pal" }, frase.split(" ").map((x, i) => h("li", null, h("span", null, String(i + 1)), h("b", null, x)))),
     h("p", { className: "soft sm", style: "margin-top:12px" }, "Só no papel: sem foto, sem print e sem mandar por mensagem. São palavras novas, só deste cofre. Se perder o papel, ninguém consegue recuperar."),
-    h("div", { className: "btns" }, h("button", { className: forte, onclick: conferir }, "Já copiei"), h("button", { className: "b lt", onclick: () => { frase = F.sortear(); mostrar(); } }, "Sortear outras"), naPorta ? h("button", { className: "b lt", onclick: telaInicial }, "Voltar") : fechar("Cancelar")));
+    h("div", { className: "btns" }, h("button", { className: forte, onclick: conferir }, "Já copiei"), h("button", { className: "b lt", onclick: sortear }, "Sortear outras"), voltar()));
   const conferir = () => {
     const w = frase.split(" "), quais = new Set(); while (quais.size < 3) quais.add(sorteio(12));
     const ns = [...quais].sort((a, b) => a - b), er = h("p", { className: "erro", role: "alert" }), b = h("button", { className: forte }, botao);
@@ -113,7 +117,7 @@ function telaPalavras(naPorta, titulo, texto, botao, fim) {
     } }, ns.map(i => [h("label", { htmlFor: "w" + i }, "Palavra " + (i + 1)), h("input", { id: "w" + i, autocomplete: "off", autocapitalize: "none", spellcheck: false })]), er,
     h("div", { className: "btns" }, b, h("button", { type: "button", className: "b lt", onclick: mostrar }, "Ver as palavras de novo"))));
   };
-  mostrar();
+  misturar();
 }
 async function comecar(k, frase) { await novaFicha(F.codigoDe(frase), { palavras: true, chave: chaveDe(k) }); G.cofre = k; G.versao = null; entrar(); salvar(); oferecerDigital(frase); }
 async function porPalavras(k, frase) { const antes = chaveDe(k); await k.credentials.setPassword(K.ProtectedValue.fromString(frase)); k.meta.keyChanged = new Date(Math.max(Date.now(), (antes + 1) * 1000)); reforcar(k); }

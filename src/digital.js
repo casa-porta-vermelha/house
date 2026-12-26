@@ -1,6 +1,7 @@
 // A digital (ou o rosto, ou o PIN do aparelho) guarda as palavras trancadas só neste aparelho.
 // A passkey devolve um segredo (PRF) que só sai depois da digital. Esse segredo tranca as palavras.
-const sorte = n => crypto.getRandomValues(new Uint8Array(n)), utf8 = s => new TextEncoder().encode(s);
+import { bytes as sorte } from "./acaso.js";
+const utf8 = s => new TextEncoder().encode(s);
 async function chave(bruto) {
   const b = await crypto.subtle.importKey("raw", bruto, "HKDF", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: utf8("cofre-digital-1") }, b, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
