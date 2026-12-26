@@ -251,7 +251,7 @@ function desenhar() {
 function nova() { const L = cofre.getDefaultGroup(); return cofre.createEntry(L); }
 function por(e, c, v) { if (c === "Password") e.fields.set(c, K.ProtectedValue.fromString(v)); else e.fields.set(c, v); }
 async function exemplos() {
-  const a = nova(); por(a, "Title", "Loja de mentira"); por(a, "UserName", "fulano@exemplo.com"); por(a, "Password", gerar(20)); por(a, "URL", "https://example.com");
+  const a = nova(); por(a, "Title", "Loja de mentira"); por(a, "UserName", "fulano@exemplo.com"); por(a, "Password", gerar({ ...gosto, modo: "senha", senha: 20 })); por(a, "URL", "https://example.com");
   const b = nova(); por(b, "Title", "Chave de mentira"); b.binaries.set("chave-de-mentira.txt", await cofre.createBinary(K.ProtectedValue.fromString("Isto é só um teste.\nNão é uma chave de verdade.")));
   const c = nova(); por(c, "Title", "Anotação de mentira"); por(c, "Notes", "O gato se chama Bigode."); desenhar(); salvar();
 }
@@ -288,18 +288,54 @@ function arquivo(n, b) {
 }
 function jogarFora(e) { cofre.meta.recycleBinEnabled = true; cofre.remove(e); const L = lixo(); if (L && L.name === "Recycle Bin") L.name = "Lixeira"; desenhar(); salvar(); toast("Foi para a Lixeira."); }
 
-const LETRAS = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!#%+-=?@_";
-const gerar = n => { let s; do s = Array.from({ length: n }, () => LETRAS[sorteio(LETRAS.length)]).join(""); while (!/[a-z]/.test(s) || !/[A-Z]/.test(s) || !/\d/.test(s) || !/[^\w]|_/.test(s)); return s; };
+// ---- Gerador de senhas e PINs ----
+const CLASSES = { min: "abcdefghijklmnopqrstuvwxyz", mai: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", num: "0123456789" }, PARECIDAS = /[lIio0O1|]/g, SIMBOLOS = "!@#$%&*-_+=?.";
+// O que a pessoa escolheu por último, só até fechar a página.
+const gosto = { modo: "senha", senha: 20, pin: 6, min: true, mai: true, num: true, esp: true, simbolos: SIMBOLOS, claras: true };
+const soSimbolos = t => [...new Set(t.replace(/[^!-\/:-@[-`{-~]/g, ""))].join("");
+const grupos = o => [...["min", "mai", "num"].filter(c => o[c]).map(c => CLASSES[c]), o.esp && o.simbolos].filter(Boolean).map(g => o.claras ? g.replace(PARECIDAS, "") : g).filter(Boolean);
+// PINs que qualquer um tenta primeiro: repetidos, em sequência, em pares iguais ou com cara de ano.
+const pinObvio = p => { const d = [...p].map(Number), passo = d.slice(1).map((x, i) => (x - d[i] + 10) % 10); return new Set(d).size < Math.min(3, p.length - 1) || [0, 1, 9].some(k => passo.every(x => x === k)) || /^(.+)\1+$/.test(p) || /^(19|20)\d\d$/.test(p); };
+// Sorteia tudo de novo até ter ao menos um de cada tipo pedido: assim nenhuma posição fica previsível.
+function gerar(o = gosto) {
+  if (o.modo === "pin") { let p; do p = Array.from({ length: o.pin }, () => sorteio(10)).join(""); while (pinObvio(p)); return p; }
+  const g = grupos(o), todas = g.join(""); if (!g.length) return ""; let s;
+  do s = Array.from({ length: o.senha }, () => todas[sorteio(todas.length)]).join(""); while (!g.every(x => [...s].some(c => x.includes(c)))); return s;
+}
+function gerador(...botoes) {
+  const o = gosto, sai = h("output", { className: "mono", id: "gerada" }), dica = h("p", { className: "soft sm", role: "status" }), opcoes = h("div"); let atual = "";
+  const novo = () => {
+    atual = gerar(); sai.textContent = atual || "Escolha pelo menos um tipo"; pes.forEach(b => b.disabled = !atual);
+    const bits = o.senha * Math.log2(grupos(o).join("").length || 1);
+    dica.textContent = o.modo === "pin" ? (o.pin < 8 ? "PIN curto só protege onde há limite de tentativas, como banco e celular." : "Bom para cadeado, alarme e aplicativo que só aceita número.") : !atual ? "" : bits < 50 ? "Fraca. Aumente o tamanho ou junte mais tipos." : bits < 75 ? "Boa." : "Muito forte.";
+  };
+  const ficha = (t, ligada, f) => h("button", { type: "button", className: "mini ficha", "aria-pressed": String(ligada), onclick: () => { f(); montar(); novo(); } }, t);
+  const montar = () => {
+    const pin = o.modo === "pin", k = pin ? "pin" : "senha", max = pin ? 12 : 64;
+    const n = h("input", { id: "gn", type: "number", inputMode: "numeric", min: 4, max, value: o[k], oninput: () => { const v = Math.floor(+n.value); if (v >= 4 && v <= max) { o[k] = v; fichas(); novo(); } }, onchange: () => { n.value = o[k]; } });
+    const linha = h("div", { className: "lin" }), fichas = () => linha.replaceChildren(...(pin ? [4, 6, 8] : [8, 12, 16, 20]).map(x => ficha(String(x), o[k] === x, () => o[k] = x)), n); fichas();
+    const marca = (c, t) => h("label", { className: "marca" }, h("input", { type: "checkbox", checked: o[c], onchange: x => { o[c] = x.target.checked; if (c === "esp") montar(); novo(); } }), t);
+    const si = h("input", { id: "gs", className: "mono", value: o.simbolos, autocomplete: "off", autocapitalize: "none", spellcheck: false, oninput: () => { o.simbolos = soSimbolos(si.value); novo(); }, onchange: () => { si.value = o.simbolos; } });
+    opcoes.replaceChildren(h("div", { className: "lin" }, ficha("Senha", !pin, () => o.modo = "senha"), ficha("PIN, só números", pin, () => o.modo = "pin")), h("label", { htmlFor: "gn" }, pin ? "Quantos números" : "Tamanho"), linha,
+      ...(pin ? [] : [h("div", { className: "marcas" }, marca("mai", "Maiúsculas"), marca("min", "Minúsculas"), marca("num", "Números"), marca("esp", "Símbolos"), marca("claras", "Sem parecidas (l, 1, O, 0)")), ...(o.esp ? [h("label", { htmlFor: "gs" }, "Símbolos permitidos"), si, h("p", { className: "soft sm", style: "margin-top:6px" }, "Apague os que o site não aceita.")] : [])]));
+  };
+  const pes = botoes.map(([t, f, forte]) => h("button", { type: "button", className: forte ? "b" : "b lt", onclick: () => f(atual) }, t));
+  montar(); const r = h("div", { className: "gerador", onkeydown: e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.preventDefault(); } }, sai, dica, opcoes, h("div", { className: "btns" }, pes[0], h("button", { type: "button", className: "b lt", onclick: novo }, "Sortear outra"), pes.slice(1))); novo(); return r;
+}
+function telaGerar() {
+  janela(h("h2", { id: "dt" }, "Gerar senha ou PIN"), gerador(["Guardar no cofre", s => editar(null, "senha", s), true], ["Copiar", s => copiar(s, gosto.modo === "pin" ? "PIN" : "Senha")]), h("div", { className: "btns" }, fechar()));
+}
 // Reconhece a frase de recuperação de carteira: 12 ou mais palavras seguidas da lista oficial.
 const LISTAS = Object.values(palavras).map(l => new Set(l));
 const AVISO_FRASE = "Isso parece a frase de recuperação de uma carteira. Ela fica fora do cofre, só no papel.";
 function contemFrase(s) { const w = sim(s).split(/[^a-z]+/).filter(Boolean); return LISTAS.some(l => { let n = 0; return w.some(x => (n = l.has(x) ? n + 1 : 0) >= 12); }); }
 
-function editar(e, t) {
+function editar(e, t, pronta) {
   const novo = !e; t = t || (e ? tipo(e) : "senha"); const v = c => e ? texto(e, c) : "", tirar = new Set(), er = h("p", { className: "erro", role: "alert" });
   const campo = (id, rot, val, x) => [h("label", { htmlFor: id }, rot), h("input", { id, value: val, autocomplete: "off", autocapitalize: "none", spellcheck: false, ...x })];
-  const senha = [h("label", { htmlFor: "fp" }, "Senha"), h("div", { className: "lin" }, h("div", { className: "g" }, h("input", { id: "fp", className: "mono", type: "password", value: v("Password"), autocomplete: "off", autocapitalize: "none", spellcheck: false })),
-    h("button", { type: "button", className: "mini", onclick: x => { const m = $("fp").type === "password"; $("fp").type = m ? "text" : "password"; x.target.textContent = m ? "Esconder" : "Mostrar"; } }, "Mostrar"), h("button", { type: "button", className: "mini", onclick: () => { $("fp").value = gerar(20); $("fp").type = "text"; } }, "Gerar"))];
+  const caixa = h("div"), olho = () => $("fp").closest(".lin").querySelector(".mini");
+  const senha = [h("label", { htmlFor: "fp" }, "Senha"), h("div", { className: "lin" }, h("div", { className: "g" }, h("input", { id: "fp", className: "mono", type: pronta ? "text" : "password", value: pronta || v("Password"), autocomplete: "off", autocapitalize: "none", spellcheck: false })),
+    h("button", { type: "button", className: "mini", onclick: x => { const m = $("fp").type === "password"; $("fp").type = m ? "text" : "password"; x.target.textContent = m ? "Esconder" : "Mostrar"; } }, pronta ? "Esconder" : "Mostrar"), h("button", { type: "button", className: "mini", "aria-expanded": "false", onclick: x => { const abre = !caixa.firstChild; x.target.setAttribute("aria-expanded", abre); caixa.replaceChildren(...(abre ? [gerador(["Usar esta", s => { $("fp").value = s; $("fp").type = "text"; olho().textContent = "Esconder"; caixa.replaceChildren(); x.target.setAttribute("aria-expanded", "false"); $("fp").focus(); }, true])] : [])); } }, "Gerar")), caixa];
   const acesso = [campo("fu", "Usuário ou e-mail", v("UserName")), senha, campo("fs", "Site", v("URL"), { inputMode: "url" })];
   const arqs = [h("label", { htmlFor: "ff" }, "Arquivos"), e && [...e.binaries.keys()].map(n => { const l = h("div", { className: "arq lin" }, h("span", { className: "g" }, n), h("button", { type: "button", className: "mini", onclick: () => { tirar.add(n); l.remove(); } }, "Tirar")); return l; }), h("input", { id: "ff", type: "file", multiple: true }), casa && h("p", { className: "soft sm", style: "margin-top:6px" }, "O cofre inteiro, até 300 KB, vai para seus outros aparelhos. Acima disso, fica só neste.")].flat();
   const notas = [h("label", { htmlFor: "fn" }, "Anotação"), h("textarea", { id: "fn", value: v("Notes"), autocomplete: "off", spellcheck: false })];
@@ -347,6 +383,7 @@ async function tentarTrancar() { await fila; if (pendente) { mexeu(); return; } 
 document.addEventListener("visibilitychange", () => { if (document.hidden) saiu = Date.now(); else if (cofre && saiu && Date.now() - saiu > ESCONDIDO) tentarTrancar(); });
 addEventListener("beforeunload", e => { if (cofre && pendente) e.preventDefault(); });
 
+$("gerar").onclick = telaGerar;
 $("trancar").onclick = async () => { $("trancar").disabled = true; await fila; $("trancar").disabled = false; if (pendente && !$("trancar").dataset.ok) { $("trancar").dataset.ok = 1; setTimeout(() => delete $("trancar").dataset.ok, 6000); return toast("Há mudança não salva. Toque de novo para trancar mesmo assim."); } delete $("trancar").dataset.ok; trancar(); };
 $("busca").oninput = desenhar; $("copia").onclick = baixarCopia; $("lixeira").onclick = verLixeira; $("trocar").onclick = () => casa ? casa.trocar() : trocarSenha(); $("denovo").onclick = () => salvar();
 document.querySelectorAll("[data-novo]").forEach(b => b.onclick = () => editar(null, b.dataset.novo));

@@ -51,12 +51,15 @@ dialog{border:0;padding:24px;width:min(560px,100%);max-width:100%;background:var
 dialog h2{font-size:27px;overflow-wrap:anywhere}dt{font-size:14px;color:var(--soft);font-weight:600;margin-top:16px}dd{font-size:17px;overflow-wrap:anywhere;white-space:pre-wrap}
 .lin{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lin>.g{flex:1 1 104px}.mini{min-height:44px;padding:0 14px;border-radius:22px;font-weight:700;box-shadow:inset 0 0 0 2px var(--line)}
 .arq{padding:10px 0;border-bottom:1px solid var(--line)}#codigo{font-size:24px;font-weight:700;line-height:1.6;background:var(--card);border-radius:16px;padding:14px 18px;margin:16px 0 12px}.previa{max-height:260px;overflow:auto;background:var(--card);border-radius:14px;padding:12px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}img.previa{display:block;max-width:100%}
+.gerador{background:var(--card);border-radius:18px;padding:16px;margin-top:14px}#gerada{display:block;font-size:22px;font-weight:700;line-height:1.4;overflow-wrap:anywhere;min-height:31px}.gerador .soft{margin:4px 0 12px}
+.ficha[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}.gerador input[type=number]{width:84px;min-height:44px;padding:8px 10px;text-align:center}.gerador .mini:not([aria-pressed=true]){box-shadow:inset 0 0 0 2px var(--soft)}
+.marcas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 12px;margin-top:12px}.marca{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-weight:600}.marca input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--teal);margin:0}
 details summary{min-height:48px;padding:12px 0;font-weight:700;cursor:pointer}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:6;background:var(--ink);color:var(--bg);padding:13px 20px;border-radius:26px;width:max-content;max-width:calc(100% - 24px);font-weight:600;border:0;margin:0;inset-block-start:auto}
 @media(max-width:600px){dialog{margin:auto 0 0;border-radius:26px 26px 0 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<div id="teste"><div class="w">Versão de teste 0.2.0. Use só dados de mentira.</div></div>
+<div id="teste"><div class="w">Versão de teste 0.3.0. Use só dados de mentira.</div></div>
 <main>
 <div id="porta">
  <div id="desenho"><svg viewBox="0 0 400 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -77,7 +80,7 @@ details summary{min-height:48px;padding:12px 0;font-weight:700;cursor:pointer}
   <input id="busca" type="search" placeholder="Buscar" aria-label="Buscar no cofre" autocomplete="off"><p id="estado" role="status"></p></div></div>
  <div class="w">
   <div id="aviso" role="alert" hidden><p></p><button class="b" id="denovo">Tentar salvar de novo</button></div>
-  <div class="btns" style="margin:0 0 22px"><button class="b" data-novo="senha">Guardar senha</button><button class="b lt" data-novo="arquivo">Guardar arquivo</button><button class="b lt" data-novo="nota">Guardar anotação</button></div>
+  <div class="btns" style="margin:0 0 22px"><button class="b" data-novo="senha">Guardar senha</button><button class="b lt" data-novo="arquivo">Guardar arquivo</button><button class="b lt" data-novo="nota">Guardar anotação</button><button class="b lt" id="gerar">Gerar senha ou PIN</button></div>
   <ul id="lista"></ul><div id="vazio" class="vazio" hidden></div>
   <div class="pe"><div class="btns"><button class="b" id="copia">Baixar cópia trancada</button><button class="b lt" id="lixeira">Lixeira</button><button class="b lt" id="trocar">Trocar a senha do cofre</button><button class="b lt" id="digital" hidden></button><button class="b lt" id="ligar" hidden>Ligar outro aparelho</button><button class="b lt per" id="tirar" hidden>Tirar deste aparelho</button></div>
   <p class="soft sm" id="nota" style="margin-top:16px;max-width:64ch"></p></div>
