@@ -23,6 +23,10 @@ Cofre de senhas, chaves, arquivos e anotações que roda no navegador. Usa o for
 - **Trocar as palavras:** o cofre muda de lugar na rede, e os outros aparelhos pedem as novas. As palavras antigas ainda abrem cópias antigas.
 - **Dois aparelhos:** cada um publica no seu próprio lugar e junta o que o outro publicou. Nenhum apaga o do outro.
 
+## Gerador de senhas e PINs
+
+PIN de 4 a 12 números ou senha de 4 a 64 caracteres. Dá para escolher maiúsculas, minúsculas, números e exatamente quais símbolos entram. O sorteio usa o gerador seguro do navegador. PINs óbvios (repetidos, em sequência ou com cara de ano) são descartados.
+
 ## O que o cofre não resolve
 
 - **Aparelho com vírus:** quem controla o aparelho vê as palavras sendo digitadas e o cofre aberto.

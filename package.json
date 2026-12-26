@@ -1,10 +1,10 @@
 {
   "name": "casa",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test/navegador.mjs && node test/casa.mjs",
+    "test": "node test/navegador.mjs && node test/gerador.mjs && node test/casa.mjs",
     "publicar": "SITE=. node build.mjs"
   },
   "dependencies": {
