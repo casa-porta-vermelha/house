@@ -18,4 +18,5 @@ K.CryptoEngine.setArgon2Impl(async (password, salt, memory, iterations, length, 
 import * as rede from "./rede.js";
 import * as frase from "./frase.js";
 import * as digital from "./digital.js";
-globalThis.CofreLib = { rede, frase, digital, K, zipSync, unzipSync, strToU8, strFromU8, palavras: { pt, en } };
+import * as acaso from "./acaso.js";
+globalThis.CofreLib = { rede, frase, digital, acaso, K, zipSync, unzipSync, strToU8, strFromU8, palavras: { pt, en } };

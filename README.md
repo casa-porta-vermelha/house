@@ -25,7 +25,21 @@ Cofre de senhas, chaves, arquivos e anotações que roda no navegador. Usa o for
 
 ## Gerador de senhas e PINs
 
-PIN de 4 a 12 números ou senha de 4 a 64 caracteres. Dá para escolher maiúsculas, minúsculas, números e exatamente quais símbolos entram. O sorteio usa o gerador seguro do navegador. PINs óbvios (repetidos, em sequência ou com cara de ano) são descartados.
+PIN de 4 a 12 números ou senha de 4 a 64 caracteres. Dá para escolher maiúsculas, minúsculas, números e exatamente quais símbolos entram. PINs óbvios (repetidos, em sequência ou com cara de ano) são descartados.
+
+## De onde vem a sorte
+
+As palavras, as senhas e os PINs misturam três fontes:
+
+1. **O sorteio seguro do aparelho.** Obrigatório. Se faltar, vier parado ou repetido, a página não gera nada.
+2. **O movimento do dedo, do mouse ou das teclas.** Das teclas, só a hora do toque, nunca qual foi.
+3. **Dados de jogar**, digitados por você. Opcional: 50 dados comuns já valem, sozinhos, uns 129 bits.
+
+O resultado é o sorteio do aparelho combinado (XOR) com um resumo SHA-256 das outras duas. Elas só podem somar: uma sequência ruim de dados não deixa o resultado mais fraco que o do aparelho.
+
+O motivo é o caso da carteira Coldcard: por [uma falha no firmware](https://blog.coinkite.com/coldcard-mk3-seed-generation-warning/), as sementes saíram com muito menos sorte do que deviam. Por isso o `test/acaso.mjs` sabota uma fonte por vez **nos arquivos publicados** e confere que as outras continuam valendo.
+
+Limite: a página detecta um sorteio parado ou repetido, mas não um gerador previsível que pareça normal. Contra esse, contam o dedo e os dados.
 
 ## O que o cofre não resolve
 
@@ -53,6 +67,7 @@ Leitura do código e testes nossos. **Não é uma auditoria independente.**
 | Depende da `@xmldom/xmldom` 0.7, com falhas conhecidas | Fora do pacote: a página usa o leitor de XML do navegador |
 | Não confere a assinatura do bloco final do arquivo | Corrigido no `build.mjs`, com teste |
 | Aceita pedido de memória sem limite no Argon2 | Limite de 1 GB e 100 voltas |
+| Sorteia por conta própria as sementes do arquivo | Passou a usar as três fontes, por mudança no `build.mjs` |
 | Última versão de junho de 2022 | Versões fixas no `package-lock.json` |
 
 ## Mexer no código

@@ -1,8 +1,8 @@
 "use strict";
 {
-const { rede: R, frase: F, digital: D, K, zipSync, unzipSync, strToU8, palavras } = CofreLib;
+const { rede: R, frase: F, digital: D, acaso: A, K, zipSync, unzipSync, strToU8, palavras } = CofreLib;
 let casa = null; // o endereço próprio (casa.js). No claude.ai e na versão de arquivo, fica vazio.
-const MB = 1024 * 1024;
+const { sorteio } = A, MB = 1024 * 1024;
 const MAX_ARQUIVO = 10 * MB, MAX_COFRE = 14 * MB, PARTE = 180000, GUARDAR = 3;
 const OCIOSO = 5 * 60e3, ESCONDIDO = 2 * 60e3, LIMPAR = 30e3;
 // Força da trava: 64 MB de memória e 4 voltas de Argon2id. O padrão da biblioteca (1 MB, 2 voltas) é fraco.
@@ -22,11 +22,10 @@ const quando = d => new Date(d).toLocaleString("pt-BR", { day: "2-digit", month:
 const bytesDe = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 const base64 = u => { let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
 const sha = async u => [...new Uint8Array(await crypto.subtle.digest("SHA-256", u))].map(x => x.toString(16).padStart(2, "0")).join("");
-const sorteio = n => { const lim = Math.floor(2 ** 32 / n) * n, a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
 
 // ---- Onde o arquivo trancado fica guardado ----
 // Na nuvem: pedaços do arquivo já criptografado + um índice que só muda depois que todos os pedaços chegaram.
-const eu = "t" + [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, "0")).join("");
+const eu = "t" + [...(() => { try { return A.bytes(8); } catch { return [0]; } })()].map(x => x.toString(16).padStart(2, "0")).join("");
 class Nuvem {
   constructor(db) { this.db = db; this.nome = "nuvem"; }
   async indice() {
@@ -98,6 +97,7 @@ function erro(e) {
   if (c === "ocupado") return "Outro aparelho está salvando agora. Tente de novo em instantes.";
   if (c === "grande") return "O cofre passou de " + tam(MAX_COFRE) + ". Tire algum arquivo grande.";
   if (c === "sem-espaco") return "Este navegador não deixou guardar o cofre. Saia da janela anônima e confira o espaço livre.";
+  if (c === "sem-sorte") return "O sorteio seguro deste aparelho falhou, então não gerei nada. Atualize o navegador ou use outro aparelho.";
   if (c === "sem-servidor") return "Não consegui falar com a rede. Confira a internet e tente de novo.";
   if (c === "nada") return "Não achei nenhum cofre com essas palavras. Confira se o outro aparelho mostra que salvou na rede.";
   if (casa) return "Algo falhou neste aparelho. Tente de novo.";
@@ -288,6 +288,24 @@ function arquivo(n, b) {
 }
 function jogarFora(e) { cofre.meta.recycleBinEnabled = true; cofre.remove(e); const L = lixo(); if (L && L.name === "Recycle Bin") L.name = "Lixeira"; desenhar(); salvar(); toast("Foi para a Lixeira."); }
 
+// ---- Misturar a sorte ----
+// Todo toque na página entra na mistura. Das teclas, só a hora: nunca qual tecla foi.
+["pointermove", "pointerdown"].forEach(t => addEventListener(t, e => { for (const x of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) A.juntar("dedo", x.clientX, x.clientY, x.pressure || 0, x.timeStamp, performance.now()); }, { capture: true, passive: true }));
+addEventListener("keydown", e => A.juntar("tecla", e.timeStamp, performance.now()), { capture: true, passive: true });
+const TOQUES = 160, DADOS = 50;
+// Área para passar o dedo e campo para dados. "pronto" é chamado quando uma das duas basta. "misturar" fecha a conta.
+function areaDaSorte(pronto = () => {}) {
+  let n = 0, antes = null, cor = 0; const CORES = ["#ffc93c", "#cf5a3c", "#2a70bd", "#3b9a72"];
+  const tela = h("canvas", { width: 640, height: 300, "aria-hidden": "true" }), diz = h("p", { role: "status" }, "Rabisque aqui com o dedo ou o mouse"), barra = h("div", { className: "barra" }, h("i"));
+  const conta = () => { if (++n > TOQUES) return; barra.firstChild.style.width = n / TOQUES * 100 + "%"; if (n === TOQUES) { diz.textContent = "Pronto, já misturou bem"; pronto(); } };
+  const pad = h("div", { id: "rabisco", tabIndex: 0, role: "group", "aria-label": "Rabisque aqui ou, no teclado, aperte teclas sem ordem", onpointerdown: () => { antes = null; cor++; }, onpointermove: e => {
+    const r = tela.getBoundingClientRect(), p = [(e.clientX - r.left) * 640 / r.width, (e.clientY - r.top) * 300 / r.height]; if (antes && Math.hypot(p[0] - antes[0], p[1] - antes[1]) < 3) return;
+    if (antes) { const c = tela.getContext("2d"); c.strokeStyle = CORES[(cor + (n >> 5)) % 4]; c.lineWidth = 9; c.lineCap = "round"; c.beginPath(); c.moveTo(...antes); c.lineTo(...p); c.stroke(); } antes = p; conta();
+  }, onpointerleave: () => antes = null, onkeydown: e => { if (e.key !== "Tab" && !e.repeat) { conta(); conta(); } } }, tela, diz);
+  const dd = h("input", { id: "dados", className: "mono", inputMode: "numeric", autocomplete: "off", placeholder: "Ex.: 4 1 6 3 2", oninput: () => { const k = dd.value.replace(/[^1-6]/g, "").length; quantos.textContent = k ? k + (k === 1 ? " dado" : " dados") + (k < DADOS ? ". Com " + DADOS + ", eles bastam sozinhos." : ". Já bastam sozinhos.") : ""; if (k >= DADOS) pronto(); } }), quantos = h("p", { className: "soft sm", role: "status", style: "margin-top:6px" });
+  return { no: [pad, barra, h("details", { style: "margin-top:8px" }, h("summary", null, "Juntar dados de jogar (opcional)"), h("label", { htmlFor: "dados", style: "margin-top:0" }, "O que saiu em cada dado, de 1 a 6"), dd, quantos)], misturar: () => { A.juntarDados(dd.value); dd.value = ""; quantos.textContent = ""; } };
+}
+
 // ---- Gerador de senhas e PINs ----
 const CLASSES = { min: "abcdefghijklmnopqrstuvwxyz", mai: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", num: "0123456789" }, PARECIDAS = /[lIio0O1|]/g, SIMBOLOS = "!@#$%&*-_+=?.";
 // O que a pessoa escolheu por último, só até fechar a página.
@@ -304,8 +322,8 @@ function gerar(o = gosto) {
 }
 function gerador(...botoes) {
   const o = gosto, sai = h("output", { className: "mono", id: "gerada" }), dica = h("p", { className: "soft sm", role: "status" }), opcoes = h("div"); let atual = "";
-  const novo = () => {
-    atual = gerar(); sai.textContent = atual || "Escolha pelo menos um tipo"; pes.forEach(b => b.disabled = !atual);
+  const sorte = areaDaSorte(), novo = () => {
+    sorte.misturar(); try { atual = gerar(); } catch (e) { atual = ""; pes.forEach(b => b.disabled = true); sai.textContent = "Não gerei"; dica.textContent = erro(e); return; } sai.textContent = atual || "Escolha pelo menos um tipo"; pes.forEach(b => b.disabled = !atual);
     const bits = o.senha * Math.log2(grupos(o).join("").length || 1);
     dica.textContent = o.modo === "pin" ? (o.pin < 8 ? "PIN curto só protege onde há limite de tentativas, como banco e celular." : "Bom para cadeado, alarme e aplicativo que só aceita número.") : !atual ? "" : bits < 50 ? "Fraca. Aumente o tamanho ou junte mais tipos." : bits < 75 ? "Boa." : "Muito forte.";
   };
@@ -320,7 +338,7 @@ function gerador(...botoes) {
       ...(pin ? [] : [h("div", { className: "marcas" }, marca("mai", "Maiúsculas"), marca("min", "Minúsculas"), marca("num", "Números"), marca("esp", "Símbolos"), marca("claras", "Sem parecidas (l, 1, O, 0)")), ...(o.esp ? [h("label", { htmlFor: "gs" }, "Símbolos permitidos"), si, h("p", { className: "soft sm", style: "margin-top:6px" }, "Apague os que o site não aceita.")] : [])]));
   };
   const pes = botoes.map(([t, f, forte]) => h("button", { type: "button", className: forte ? "b" : "b lt", onclick: () => f(atual) }, t));
-  montar(); const r = h("div", { className: "gerador", onkeydown: e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.preventDefault(); } }, sai, dica, opcoes, h("div", { className: "btns" }, pes[0], h("button", { type: "button", className: "b lt", onclick: novo }, "Sortear outra"), pes.slice(1))); novo(); return r;
+  montar(); const r = h("div", { className: "gerador", onkeydown: e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.preventDefault(); } }, sai, dica, opcoes, h("div", { className: "btns" }, pes[0], h("button", { type: "button", className: "b lt", onclick: novo }, "Sortear outra"), pes.slice(1)), h("details", { style: "margin-top:8px" }, h("summary", null, "Misturar mais sorte"), h("p", { className: "soft sm" }, "Cada senha já mistura o sorteio seguro do aparelho com seus toques na tela. Rabisque ou jogue dados e depois toque em Sortear outra."), sorte.no)); novo(); return r;
 }
 function telaGerar() {
   janela(h("h2", { id: "dt" }, "Gerar senha ou PIN"), gerador(["Guardar no cofre", s => editar(null, "senha", s), true], ["Copiar", s => copiar(s, gosto.modo === "pin" ? "PIN" : "Senha")]), h("div", { className: "btns" }, fechar()));
@@ -389,11 +407,12 @@ $("busca").oninput = desenhar; $("copia").onclick = baixarCopia; $("lixeira").on
 document.querySelectorAll("[data-novo]").forEach(b => b.onclick = () => editar(null, b.dataset.novo));
 
 (async () => {
+  try { A.testar(); } catch (e) { return passo(h("h1", null, "Seu cofre"), h("p", null, erro(e))); }
   if (globalThis.CofreCasa) {
     // O cofre não abre dentro de outra página: ela poderia enganar os toques.
     if (top !== self) return passo(h("h1", null, "Seu cofre"), h("p", null, "Abra o cofre direto pelo endereço dele, não dentro de outra página."));
     const G = { get cofre() { return cofre; }, set cofre(v) { cofre = v; }, set versao(v) { versao = v; }, get fila() { return fila; }, get pendente() { return pendente; } };
-    casa = CofreCasa({ R, F, D, K, h, $, eu: eu.slice(1), sha, erro, abrirBytes, estado, toast, desenhar, salvar, formulario, janela, fechar, tela, trancar, entrar, telaInicial, passo, sorteio, sim, criar, reforcar, G });
+    casa = CofreCasa({ R, F, D, K, h, $, eu: eu.slice(1), sha, erro, abrirBytes, estado, toast, desenhar, salvar, formulario, janela, fechar, tela, trancar, entrar, telaInicial, passo, sorteio, areaDaSorte, sim, criar, reforcar, G });
     try { guarda = await casa.iniciar(); } catch (e) { return passo(h("h1", null, "Seu cofre"), h("p", null, erro(e))); }
     return telaInicial();
   }

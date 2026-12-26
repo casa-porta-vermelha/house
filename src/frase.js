@@ -1,13 +1,14 @@
 // As palavras do cofre: 12, sorteadas da lista BIP39 em português, com conferência de erro de digitação.
 // Elas são a senha do arquivo .kdbx. Delas também sai, por HKDF e sem volta, o código do cofre na rede.
-import { generateMnemonic, validateMnemonic } from "@scure/bip39";
+import { entropyToMnemonic, validateMnemonic } from "@scure/bip39";
 import { wordlist as pt } from "@scure/bip39/wordlists/portuguese.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { utf8ToBytes as utf8 } from "@noble/hashes/utils.js";
 import { codigoDeBytes } from "./rede.js";
+import { bytes } from "./acaso.js";
 
-export const sortear = () => generateMnemonic(pt, 128).normalize("NFC");
+export const sortear = () => entropyToMnemonic(bytes(16), pt).normalize("NFC");
 const limpa = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const lista = pt.map(w => w.normalize("NFC")), simples = lista.map(limpa);
 // Devolve { frase } na forma exata que abre o arquivo, ou { m } com o que está errado. Aceita só o começo de cada palavra.

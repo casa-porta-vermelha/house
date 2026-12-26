@@ -7,6 +7,7 @@ import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex as hex, utf8ToBytes as utf8 } from "@noble/hashes/utils.js";
 import { RELAYS } from "./config.js";
+import { bytes } from "./acaso.js";
 
 export const MAX_REDE = 300 * 1024, PARTE = 30000, KIND = 30078;
 const LETRAS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -47,7 +48,7 @@ export class Rede {
     const created_at = quando || Math.floor(Date.now() / 1000), id = sha256(utf8(JSON.stringify([0, this.pub, created_at, kind, tags, content])));
     return { id: hex(id), pubkey: this.pub, created_at, kind, tags, content, sig: hex(schnorr.sign(id, this.sk)) };
   }
-  async trancar(d, u) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: utf8(d) }, await this.aes, u)), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); let s = ""; for (let i = 0; i < o.length; i += 32768) s += String.fromCharCode(...o.subarray(i, i + 32768)); return btoa(s); }
+  async trancar(d, u) { const iv = bytes(12), c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: utf8(d) }, await this.aes, u)), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); let s = ""; for (let i = 0; i < o.length; i += 32768) s += String.fromCharCode(...o.subarray(i, i + 32768)); return btoa(s); }
   async abrir(d, t) { const b = atob(t), u = Uint8Array.from(b, c => c.charCodeAt(0)); return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.subarray(0, 12), additionalData: utf8(d) }, await this.aes, u.subarray(12))); }
 
   // Cada aparelho tem seus próprios documentos e alterna entre dois lugares. Um aparelho nunca apaga o que outro
