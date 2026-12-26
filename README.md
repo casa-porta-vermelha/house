@@ -6,6 +6,11 @@ Versão 1.0.0. **Não passou por auditoria independente.** Baixe uma cópia tran
 
 <img src="docs/porta.png" width="260" alt="Tela de entrada: porta vermelha de casa colonial, com os botões Criar cofre, Ligar este aparelho e Já tenho um arquivo"> <img src="docs/dentro.png" width="260" alt="Cofre aberto, com itens inventados e os botões de guardar, baixar cópia e ligar outro aparelho">
 
+No computador e no tablet deitado:
+
+![Entrada no computador e no tablet: a porta de um lado e os botões do outro](docs/porta-telas.webp)
+![Cofre aberto no computador e no tablet, com os itens em três colunas](docs/dentro-telas.webp)
+
 <sub>Telas com dados inventados.</sub>
 
 ## Onde fica cada coisa
