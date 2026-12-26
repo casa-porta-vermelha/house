@@ -20,7 +20,6 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;bo
 .b{min-height:48px;padding:10px 20px;border-radius:24px;font-weight:700;background:var(--ink);color:var(--bg);display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .b.lt{background:none;box-shadow:inset 0 0 0 2px currentColor;color:inherit}.b.sun{background:var(--sun);color:#10303a}.b:disabled{opacity:.5;cursor:default}.b.per{color:var(--red)}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-#teste{background:var(--sun);color:#10303a;font-weight:600;padding:10px 0}
 label{display:block;font-weight:700;margin:16px 0 6px}
 input,textarea{width:100%;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--bg);min-height:48px}
 textarea{min-height:104px;resize:vertical;display:block}input:focus,textarea:focus{outline:none;border-color:var(--blue)}
@@ -28,7 +27,7 @@ input[type=file]{border-style:dashed}.mono{font-family:ui-monospace,Menlo,Consol
 .erro{color:var(--red);font-weight:600;margin-top:12px}.erro:empty{display:none}
 
 /* Porta */
-#porta{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;min-height:calc(100vh - 44px)}
+#porta{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh;min-height:100dvh}
 #desenho{background:#f7efdd;overflow:hidden;height:min(46vh,380px);min-height:270px;position:relative}#desenho svg{position:absolute;inset:0;width:100%;height:100%}
 #entrada{background:var(--teal);color:#fff;padding:30px 20px 44px}#entrada>div{max-width:460px;margin:auto}
 #entrada h1{font-size:clamp(34px,9vw,46px)}#entrada p{margin-top:8px;max-width:46ch}#entrada .soft{color:#bcdbe1}#entrada .erro{color:#ffd0c4}
@@ -65,7 +64,6 @@ details summary{min-height:48px;padding:12px 0;font-weight:700;cursor:pointer}
 @media(max-width:600px){dialog{margin:auto 0 0;border-radius:26px 26px 0 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<div id="teste"><div class="w">Versão de teste 0.4.0. Use só dados de mentira.</div></div>
 <main>
 <div id="porta">
  <div id="desenho"><svg viewBox="0 0 400 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -89,13 +87,13 @@ details summary{min-height:48px;padding:12px 0;font-weight:700;cursor:pointer}
   <div class="btns" style="margin:0 0 22px"><button class="b" data-novo="senha">Guardar senha</button><button class="b lt" data-novo="arquivo">Guardar arquivo</button><button class="b lt" data-novo="nota">Guardar anotação</button><button class="b lt" id="gerar">Gerar senha ou PIN</button></div>
   <ul id="lista"></ul><div id="vazio" class="vazio" hidden></div>
   <div class="pe"><div class="btns"><button class="b" id="copia">Baixar cópia trancada</button><button class="b lt" id="lixeira">Lixeira</button><button class="b lt" id="trocar">Trocar a senha do cofre</button><button class="b lt" id="digital" hidden></button><button class="b lt" id="ligar" hidden>Ligar outro aparelho</button><button class="b lt per" id="tirar" hidden>Tirar deste aparelho</button></div>
-  <p class="soft sm" id="nota" style="margin-top:16px;max-width:64ch"></p></div>
+  <p class="soft sm" id="nota" style="margin-top:16px;max-width:64ch"></p><p class="soft sm" style="margin-top:8px">Versão 1.0.0</p></div>
  </div>
 </div>
 </main>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" popover="manual"></div>
-<script src="biblioteca.js?v=13ef7402f5"></script>
-<script src="casa.js?v=13ef7402f5"></script>
-<script src="cofre.js?v=13ef7402f5"></script>
+<script src="biblioteca.js?v=3bb6495e39"></script>
+<script src="casa.js?v=3bb6495e39"></script>
+<script src="cofre.js?v=3bb6495e39"></script>
 </body></html>

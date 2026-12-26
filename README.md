@@ -2,7 +2,7 @@
 
 Cofre de senhas, chaves, arquivos e anotações que roda no navegador. Usa o formato aberto do KeePass (`.kdbx` 4), então os dados abrem também no KeePassDX e no KeePassXC, sem este site.
 
-**Versão de teste. Use só dados de mentira.**
+Versão 1.0.0. **Não passou por auditoria independente.** Baixe uma cópia trancada de tempos em tempos e guarde em outro lugar.
 
 <img src="docs/porta.png" width="260" alt="Tela de entrada: porta vermelha de casa colonial, com os botões Criar cofre, Ligar este aparelho e Já tenho um arquivo"> <img src="docs/dentro.png" width="260" alt="Cofre aberto, com itens inventados e os botões de guardar, baixar cópia e ligar outro aparelho">
 
