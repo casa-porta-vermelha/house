@@ -35,6 +35,13 @@ await A.fill("#s1", SENHA); await A.fill("#s2", SENHA); await A.click("#passo fo
 await A.click("text=Encher com exemplos"); await A.waitForFunction(() => document.querySelectorAll(".item").length === 3); await salvo(A); await A.waitForTimeout(1500); await salvo(A); await semLargura(A, "lista");
 await A.screenshot({ path: out + "/3-lista.png", fullPage: true });
 
+// texto para IA: fixo, curto e sem nada do cofre
+await A.click("#ia"); const ia = await A.inputValue("#iatexto"); assert(ia.length > 500 && ia.length <= 1500, "texto de " + ia.length); assert(!/Loja|Bigode|https?:/.test(ia)); assert(/não me peça minhas palavras/.test(ia) && /Não passou por auditoria/.test(ia));
+await A.click("text=Copiar texto"); await A.waitForFunction(() => /^Copiado/.test(document.getElementById("iaaviso").textContent)); assert.equal((await A.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, ""), ia);
+for (const width of [320, 390, 820, 1440, 1920]) { await A.setViewportSize({ width, height: 700 }); await semLargura(A, "IA " + width); await A.locator("dialog >> text=Fechar").scrollIntoViewIfNeeded(); }
+await A.setViewportSize({ width: 390, height: 844 }); await A.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.reject(new Error("não")) } })); await A.click("text=Copiar texto");
+await A.waitForFunction(() => /já está marcado/.test(document.getElementById("iaaviso").textContent)); assert(await A.evaluate(() => { const t = document.getElementById("iatexto"); return t.selectionEnd - t.selectionStart === t.value.length; })); await A.evaluate(() => { delete navigator.clipboard; }); await A.click("dialog >> text=Fechar"); ok("texto para IA: cabe no limite, copia igual e não leva nada do cofre");
+
 // arquivo grande e com nome estranho, anotação hostil
 const jks = Buffer.alloc(3e6); for (let i = 0; i < jks.length; i++) jks[i] = (i * 7919 + (i >> 8) * 31) & 255;
 await A.click("[data-novo=arquivo]"); await A.fill("#ft", "<img src=x onerror=alert(1)>"); await A.setInputFiles("#ff", [{ name: "caixa.jks", mimeType: "application/octet-stream", buffer: jks }]); await A.fill("#fn", "linha 1\nlinha <b>2</b> çãé & \"x\""); await A.screenshot({ path: out + "/4-arquivo.png" }); await A.click("dialog .btns .b"); await A.waitForFunction(() => document.querySelectorAll(".item").length === 4); await A.waitForFunction(() => /Trancando/.test(document.getElementById("estado").textContent)); await salvo(A); assert.equal(await A.locator("#lista img").count(), 0); ok("arquivo de 3 MB salvo em partes, texto hostil fica texto");
