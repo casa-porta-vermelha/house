@@ -4,12 +4,16 @@ Cofre de senhas, chaves, arquivos e anotações que roda no navegador. Usa o for
 
 Versão 1.0.0. **Não passou por auditoria independente.** Baixe uma cópia trancada de tempos em tempos e guarde em outro lugar.
 
-<img src="docs/porta.png" width="260" alt="Tela de entrada: porta vermelha de casa colonial, com os botões Criar cofre, Ligar este aparelho e Já tenho um arquivo"> <img src="docs/dentro.png" width="260" alt="Cofre aberto, com itens inventados e os botões de guardar, baixar cópia e ligar outro aparelho">
+<img src="docs/porta.png" width="260" alt="Tela de entrada: porta vermelha de casa colonial, com os botões Criar cofre, Ligar este aparelho, Já tenho um arquivo e Perguntar a uma IA"> <img src="docs/dentro.png" width="260" alt="Cofre aberto, com itens inventados e os botões de guardar, baixar cópia e ligar outro aparelho">
 
 No computador e no tablet deitado:
 
 ![Entrada no computador e no tablet: a porta de um lado e os botões do outro](docs/porta-telas.webp)
 ![Cofre aberto no computador e no tablet, com os itens em três colunas](docs/dentro-telas.webp)
+
+**Perguntar a uma IA:** na entrada e no fim do cofre. Mostra e copia um texto fixo, de até 1.500 letras, que só explica o cofre. Nada do que está guardado entra nele.
+
+![Texto para copiar e colar em qualquer IA, no computador, no tablet e no celular](docs/ia-telas.webp)
 
 <sub>Telas com dados inventados.</sub>
 

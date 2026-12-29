@@ -1,5 +1,5 @@
 // Abre o cofre sem internet. Com internet, sempre usa a versão nova. Guarda só os arquivos da página, nunca dados.
-const NOME = "casa-1ae1f5e5ec", ARQUIVOS = ["./", "biblioteca.js?v=1ae1f5e5ec", "casa.js?v=1ae1f5e5ec", "cofre.js?v=1ae1f5e5ec", "icone-192.png", "manifest.webmanifest"];
+const NOME = "casa-76994c4a22", ARQUIVOS = ["./", "biblioteca.js?v=76994c4a22", "casa.js?v=76994c4a22", "cofre.js?v=76994c4a22", "icone-192.png", "manifest.webmanifest"];
 self.addEventListener("install", e => e.waitUntil(caches.open(NOME).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== NOME).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

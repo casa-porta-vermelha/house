@@ -115,7 +115,7 @@ async function telaInicial() {
   if (guarda) try { atual = await guarda.indice(); } catch (e) { return passo(h("h1", null, "Seu cofre"), h("p", null, erro(e)), h("div", { className: "btns" }, h("button", { className: "b sun", onclick: telaInicial }, "Tentar de novo"))); }
   if (atual) return telaAbrir(atual);
   passo(h("h1", null, "Seu cofre"), h("p", null, "Senhas, chaves e arquivos num lugar só. Tudo é trancado aqui no seu aparelho, antes de sair dele."),
-    h("div", { className: "btns" }, h("button", { className: "b sun", onclick: casa ? casa.telaCriar : telaCriar }, "Criar cofre"), casa && h("button", { className: "b lt", onclick: casa.telaLigar }, "Ligar este aparelho"), h("button", { className: "b lt", onclick: telaArquivo }, "Já tenho um arquivo")),
+    h("div", { className: "btns" }, h("button", { className: "b sun", onclick: casa ? casa.telaCriar : telaCriar }, "Criar cofre"), casa && h("button", { className: "b lt", onclick: casa.telaLigar }, "Ligar este aparelho"), h("button", { className: "b lt", onclick: telaArquivo }, "Já tenho um arquivo"), h("button", { className: "b lt", onclick: perguntarIA }, "Perguntar a uma IA")),
     !guarda && h("p", { className: "soft sm", style: "margin-top:20px" }, "Este é o cofre de um arquivo só. Ele funciona sem internet, e você guarda o arquivo onde quiser."));
 }
 function formulario(titulo, corpo, botao, fazer, voltar, rotulo = "Voltar") {
@@ -267,6 +267,40 @@ async function copiar(t, oque) {
   toast(oque + " na área de transferência por 30 segundos."); clearTimeout(relogio);
   relogio = setTimeout(async () => { try { await navigator.clipboard.writeText(""); toast("Limpei a área de transferência."); } catch { toast("Não consegui limpar a área de transferência. Copie outra coisa por cima."); } }, LIMPAR);
 }
+// Texto fixo que explica o cofre, para colar em qualquer IA. Nada do que está guardado entra nele. Teto: 1.500 letras.
+const TEXTO_IA = `Tenho dúvidas sobre um cofre de senhas que uso no navegador. Use os fatos abaixo e me responda em português simples, com passos curtos. Se a resposta não estiver aqui, diga que não sabe.
+
+REGRA: não me peça minhas palavras, senhas nem o que guardo no cofre. Se eu mandar, me avise para parar.
+
+O QUE É
+- Guarda senhas, chaves, arquivos e anotações num arquivo trancado do tipo KeePass (.kdbx). O arquivo abre também no KeePassXC e no KeePassDX.
+
+COMO FUNCIONA
+- O cofre abre com 12 palavras anotadas no papel, ou com uma senha, se veio de um arquivo antigo.
+- Tudo é trancado no aparelho antes de sair dele.
+- Na versão com endereço próprio, outros aparelhos recebem uma cópia trancada pela rede Nostr, até 300 KB. Acima disso, o cofre fica só no aparelho.
+- "Baixar cópia trancada" salva o arquivo para guardar em outro lugar.
+- O gerador cria senhas e PINs. A Lixeira guarda o que foi apagado.
+- Limite: arquivo de até 10 MB.
+
+CUIDADOS
+- Perdeu as palavras, perdeu o cofre: ninguém recupera.
+- Não passou por auditoria independente.
+- Aparelho com vírus pode ver o cofre aberto.
+- Não serve para palavras de carteira de criptomoeda. Nunca use as mesmas palavras nos dois.
+- Baixe cópias de tempos em tempos.
+
+MINHA DÚVIDA: `;
+function perguntarIA() {
+  const t = h("textarea", { id: "iatexto", readOnly: true, rows: 9 }, TEXTO_IA), av = h("p", { id: "iaaviso", role: "status", style: "margin-top:12px;font-weight:600" });
+  t.setAttribute("aria-label", "Texto para a IA");
+  janela(h("h2", { id: "dt" }, "Perguntar a uma IA"), h("p", { style: "margin:8px 0 14px" }, "Copie este texto, cole na IA que você usa e escreva a sua dúvida no fim."), t,
+    h("p", { className: "soft sm", style: "margin-top:10px" }, "Ele só explica o cofre. Nada do que você guardou entra nele. Nunca mande as suas palavras ou senhas para uma IA."), av,
+    h("div", { className: "btns" }, h("button", { type: "button", className: "b", onclick: async () => {
+      let certo = true; try { await navigator.clipboard.writeText(TEXTO_IA); } catch { certo = false; t.focus(); t.select(); }
+      av.textContent = certo ? "Copiado. Agora abra a sua IA e cole." : "Não deu para copiar sozinho. O texto já está marcado: segure nele e toque em Copiar.";
+    } }, "Copiar texto"), fechar()));
+}
 function ver(e) {
   const linha = (rot, c, segredo) => { const v = texto(e, c); if (!v) return []; const dd = h("div", { className: "g" + (segredo ? " mono" : "") }, segredo ? "••••••••••" : v);
     return [h("dt", null, rot), h("dd", { className: "lin" }, dd, segredo && h("button", { className: "mini", onclick: x => { const m = x.target.textContent === "Mostrar"; dd.textContent = m ? v : "••••••••••"; x.target.textContent = m ? "Esconder" : "Mostrar"; } }, "Mostrar"), h("button", { className: "mini", onclick: () => copiar(v, rot) }, "Copiar"))]; };
@@ -403,7 +437,7 @@ addEventListener("beforeunload", e => { if (cofre && pendente) e.preventDefault(
 
 $("gerar").onclick = telaGerar;
 $("trancar").onclick = async () => { $("trancar").disabled = true; await fila; $("trancar").disabled = false; if (pendente && !$("trancar").dataset.ok) { $("trancar").dataset.ok = 1; setTimeout(() => delete $("trancar").dataset.ok, 6000); return toast("Há mudança não salva. Toque de novo para trancar mesmo assim."); } delete $("trancar").dataset.ok; trancar(); };
-$("busca").oninput = desenhar; $("copia").onclick = baixarCopia; $("lixeira").onclick = verLixeira; $("trocar").onclick = () => casa ? casa.trocar() : trocarSenha(); $("denovo").onclick = () => salvar();
+$("busca").oninput = desenhar; $("copia").onclick = baixarCopia; $("lixeira").onclick = verLixeira; $("ia").onclick = perguntarIA; $("trocar").onclick = () => casa ? casa.trocar() : trocarSenha(); $("denovo").onclick = () => salvar();
 document.querySelectorAll("[data-novo]").forEach(b => b.onclick = () => editar(null, b.dataset.novo));
 
 (async () => {
